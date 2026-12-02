@@ -329,7 +329,7 @@ Portable effect format, https://github.com/noisefactorllc/portable.
 - The namespaces are io, classicNoisedeck, synth, mixer, filter, render, points, synth3d, filter3d and user. A custom effect is always `user.<func>`, so its program says `search user, ...`. (source: shaders/src/runtime/tags.js:153, 253; shaders/src/renderer/canvas.js:1530, 1566-1588; docs/coding-agents.rst:121)
 - Every chain ends with `.write(oN)`; a generator chain without one is S006. `render(oN)` chooses what is shown and is not a write. (source: docs/shaders/language.rst:89; shaders/src/lang/validator.js:744-750)
 - A generator (starter) comes first in its chain, and only there; anything else is S005. (source: shaders/src/lang/validator.js:1005-1017; docs/shaders/language.rst:286-292)
-- Do not mix positional and keyword arguments in one call (P007), except in `midi()` and `audio()`. (source: noisemaker.app/llms-full.txt "DSL program > Act")
+- Positional and keyword arguments may be mixed in either order: keywords claim their named fields, and positionals fill the remaining fields in source order. (source: noisemaker.app/llms-full.txt "DSL program > Act")
 - Arithmetic folds to a constant while parsing: an argument such as `time * 0.5` is P001. (source: docs/shaders/language.rst:158)
 - `if`, `elif`, `else`, `break`, `continue` and `return` parse, but the runtime does not run them: compiling fails with ERR_EXPANSION_FAILED. (source: shaders/src/runtime/expander.js:145-152)
 - A deprecated effect still runs and warns S008; use the effect it names instead. (source: shaders/src/renderer/canvas.js:1648-1650; shaders/src/lang/effectAliases.js:1-36)
@@ -420,8 +420,10 @@ Commands run one at a time, in the order you call them. Every command rejects
 an argument that it does not declare, so a command with no arguments accepts
 only `{}`.
 
-Warnings do not stop a command: `IMAGE_MISSING` (the program names an
-`image:<id>` that the tab does not have and the session does not hold) and
+Warnings do not stop a command: `IMAGE_MISSING` (a compiling program contains an
+`image:<id>` that the tab does not have and the session does not hold; a
+`media(url: "image:<id>")` call whose image is missing fails in the renderer
+with `COMPILE_FAILED` and restores the previous program) and
 `EFFECT_DEFINITION_INVALID` (definition.json is not valid JSON).
 
 ## State snapshot
@@ -433,7 +435,7 @@ state: {
     workspace: { name, files, effect, images }, // effect: the custom effect's func, or null
     compile:   { ok, error? } | null,       // the latest compile
     canvas:    { width, height },
-    playback:  { playing, loopDuration },   // loopDuration in seconds
+    playback:  { playing, loopDuration, time }, // loopDuration in seconds; time is paused phase or null
     backend,                                // "webgl2" or "webgpu"
     history:   { canUndo, canRedo }
 }
