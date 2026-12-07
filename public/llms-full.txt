@@ -13,7 +13,7 @@ The full contract adds a reference for every command and its arguments:
 https://foundry.noisedeck.app/llms-full.txt
 
 The DSL and the effect format are specified by the Noisemaker contract:
-https://noisemaker.app/llms-full.txt. The conventions that matter most when
+https://noisemaker.graphics/llms-full.txt. The conventions that matter most when
 you write Foundry code are collected below, each with the Noisemaker source
 that defines it. Foundry does not enforce them: a program or a shader that
 breaks one still compiles and runs if the engine accepts it. Follow them
@@ -217,7 +217,7 @@ return (await A.setProgram({ dsl: 'search user\nstripes(count: 12).write(o0)\nre
 
 ## Shader craft
 
-Follow the shared [portable-effect authoring workflow](https://noisemaker.app/llms-full.txt#portable-effect-authoring) for effect structure, shader development and cross-backend verification; the commands below apply it in Foundry.
+Follow the shared [portable-effect authoring workflow](https://noisemaker.graphics/llms-full.txt#portable-effect-authoring) for effect structure, shader development and cross-backend verification; the commands below apply it in Foundry.
 
 Use `checkShader({ source, language })` while writing GLSL or WGSL, or pass
 `{ path: "glsl/<program>.glsl" }` / `{ path: "wgsl/<program>.wgsl" }` to check
@@ -319,7 +319,7 @@ video workflow.)
 
 Sources are the Noisemaker repository (paths relative to its root, line
 numbers at commit e9235dd5, 2026-10-19) and its contract,
-https://noisemaker.app/llms-full.txt (section names). Portable means the
+https://noisemaker.graphics/llms-full.txt (section names). Portable means the
 Portable effect format, https://github.com/noisefactorllc/portable.
 
 ### Program structure
@@ -329,7 +329,7 @@ Portable effect format, https://github.com/noisefactorllc/portable.
 - The namespaces are io, classicNoisedeck, synth, mixer, filter, render, points, synth3d, filter3d and user. A custom effect is always `user.<func>`, so its program says `search user, ...`. (source: shaders/src/runtime/tags.js:153, 253; shaders/src/renderer/canvas.js:1530, 1566-1588; docs/coding-agents.rst:121)
 - Every chain ends with `.write(oN)`; a generator chain without one is S006. `render(oN)` chooses what is shown and is not a write. (source: docs/shaders/language.rst:89; shaders/src/lang/validator.js:744-750)
 - A generator (starter) comes first in its chain, and only there; anything else is S005. (source: shaders/src/lang/validator.js:1005-1017; docs/shaders/language.rst:286-292)
-- Positional and keyword arguments may be mixed in either order: keywords claim their named fields, and positionals fill the remaining fields in source order. (source: noisemaker.app/llms-full.txt "DSL program > Act")
+- Positional and keyword arguments may be mixed in either order: keywords claim their named fields, and positionals fill the remaining fields in source order. (source: noisemaker.graphics/llms-full.txt "DSL program > Act")
 - Arithmetic folds to a constant while parsing: an argument such as `time * 0.5` is P001. (source: docs/shaders/language.rst:158)
 - `if`, `elif`, `else`, `break`, `continue` and `return` parse, but the runtime does not run them: compiling fails with ERR_EXPANSION_FAILED. (source: shaders/src/runtime/expander.js:145-152)
 - A deprecated effect still runs and warns S008; use the effect it names instead. (source: shaders/src/renderer/canvas.js:1648-1650; shaders/src/lang/effectAliases.js:1-36)
@@ -347,24 +347,24 @@ Portable effect format, https://github.com/noisefactorllc/portable.
 - `deltaTime` is in the same units; when time wraps it is 1/600. `frame` counts every rendered frame and never wraps, so it does not loop. (source: shaders/src/runtime/pipeline.js:2304-2310, 2428, 2441)
 - For a seamless loop, every time-driven term must be equal at time 0 and time 1: drive motion with whole numbers of cycles per loop, such as `sin(TAU * k * time)` with integer k, and sample noise on a circle in time. Neither Noisemaker nor Portable states this as a rule; Portable's shader guide and the engine's own synth/noise effect follow it. (source: Portable docs/SHADERS.md:95-105; shaders/effects/synth/noise/glsl/noise.glsl:76-78, 517-522)
 - `osc()` repeats seamlessly when its `speed` is a whole-number literal and the other fields are literal or boundary-matched. A fractional or automated speed gives no such guarantee. The phase is time times speed plus offset, with offset in cycles. (source: docs/shaders/language.rst:519-522, 560-561; shaders/src/runtime/pipeline.js:335-341)
-- An automated `speed` is frequency modulation integrated from 0 to time, so seeking never depends on earlier frames, but it does not loop by itself. (source: noisemaker.app/llms-full.txt "Parameters and globals > Act")
+- An automated `speed` is frequency modulation integrated from 0 to time, so seeking never depends on earlier frames, but it does not loop by itself. (source: noisemaker.graphics/llms-full.txt "Parameters and globals > Act")
 - Live MIDI and audio follow their inputs and wall-clock time, not the loop. (source: docs/shaders/midi-audio.rst:618-621)
 - Feedback surfaces, `loopBegin`/`loopEnd` (an accumulator, not time looping) and `onUpdate` hooks that accumulate state carry the previous frame, so their output depends on history rather than on time alone. (source: shaders/effects/render/loopBegin/definition.js:1-60; docs/shaders/effects.rst:522-523)
 - `speed` has no engine meaning: it is an ordinary parameter, and an effect that multiplies time by it loops only at whole-number values. (source: shaders/effects/synth/noise/definition.js:165-176)
 
 ### Arg binding
 
-- Each key of `globals` is a DSL parameter, in order: append new optional parameters at the end. Every global becomes a DSL argument (a `vec4` becomes a DSL `color`), with its `default`, `min`, `max`, `uniform` and `choices`. (source: shaders/src/renderer/canvas.js:1593-1655; noisemaker.app/llms-full.txt "Parameters and globals > Act")
+- Each key of `globals` is a DSL parameter, in order: append new optional parameters at the end. Every global becomes a DSL argument (a `vec4` becomes a DSL `color`), with its `default`, `min`, `max`, `uniform` and `choices`. (source: shaders/src/renderer/canvas.js:1593-1655; noisemaker.graphics/llms-full.txt "Parameters and globals > Act")
 - An omitted argument takes `default`. A number outside `min`/`max` is clamped and warns S002. An unknown keyword is S001. (source: shaders/src/lang/validator.js:1026-1029, 1395-1404, 1500)
 - The shader uniform is `uniform` when set, else the parameter name. Declare every uniform your shader reads: a pass starts from the uniforms of the effects before it in the chain, so an undeclared one can silently take another effect's value. (source: shaders/src/runtime/expander.js:639-643, 751-770, 808-812)
 - A pass's `uniforms` map renames a global for one program (`{ shaderName: "globalName" }`) or sets a literal. (source: shaders/src/runtime/expander.js:850-880; shaders/src/runtime/uniform-aliases.js:1-32)
 - Never name a global after an engine uniform (time, resolution, aspect, frame, ...): a pass uniform wins over the engine's. Two globals cannot share one `uniform` name. (source: shaders/src/runtime/backends/webgl2.js:1678-1706; Portable docs/PARAMETERS.md:243-252; shaders/src/runtime/effect-validator.js:648-655)
 - A global with `define: "NAME"` is compiled into the shader (GLSL `#define`, WGSL `const`); changing it compiles another program. Use it for choices that remove code, not for values that animate; an animatable selector uses per-pass `defines`. (source: shaders/src/runtime/expander.js:404-458, 682-697; docs/shaders/integration.rst:619-620)
 - `choices` make an enum `<namespace>.<func>.<param>` (for a custom effect `user.<func>.<param>`); the DSL takes the bare choice name, the full path or a `let` of one. Choice names do not start with a digit and use no hyphens or spaces. A numeric `default` must be one of the choices. (source: shaders/src/renderer/canvas.js:1605-1627; docs/shaders/language.rst:373-382; Portable docs/PARAMETERS.md:185-188; shaders/src/runtime/effect-validator.js:682-684)
-- Surface inputs: each key of a pass's `inputs` is the shader's sampler or texture name. `inputTex` is the chain's input; a `surface` global named in `inputs` is a `tex:`-style argument (default `none`). (source: noisemaker.app/llms-full.txt "Passes and render graph > Act"; shaders/effects/mixer/blendMode/definition.js:11-15, 53-60)
+- Surface inputs: each key of a pass's `inputs` is the shader's sampler or texture name. `inputTex` is the chain's input; a `surface` global named in `inputs` is a `tex:`-style argument (default `none`). (source: noisemaker.graphics/llms-full.txt "Passes and render graph > Act"; shaders/effects/mixer/blendMode/definition.js:11-15, 53-60)
 - Parameter aliases are retired: a Portable effect with `paramAliases` does not register, and old names such as `mixAmt` fail with S001. (source: shaders/src/renderer/canvas.js:1564; docs/shaders/integration.rst:813)
 - `osc(...)`, `midi(...)` and `audio(...)` bind a numeric parameter, directly or through `let`. Their `min` and `max` are fractions (0 to 1) of that parameter's range, which comes from the global's `min` and `max` (0 to 100 when missing), so give every automatable parameter a real range. They nest up to 8 levels; bad arguments are P003. (source: docs/shaders/language.rst:625-628, 633-713; shaders/src/runtime/expander.js:777-794; shaders/src/runtime/pipeline.js:180-183, 2523-2530)
-- MIDI and audio selectors (channel, mode, cc, zone, band, device) are literals or `let` aliases of literals; MIDI channels are 1-16, audio channels 1-32. A missing or disconnected input evaluates to `min`. (source: noisemaker.app/llms-full.txt "DSL program > Act"; docs/shaders/midi-audio.rst)
+- MIDI and audio selectors (channel, mode, cc, zone, band, device) are literals or `let` aliases of literals; MIDI channels are 1-16, audio channels 1-32. A missing or disconnected input evaluates to `min`. (source: noisemaker.graphics/llms-full.txt "DSL program > Act"; docs/shaders/midi-audio.rst)
 - Shaders may read the engine's `audioWaveform`, `audioSpectrum` and `midiClockCount` uniforms and a `midiNoteGrid` input. (source: shaders/src/renderer/canvas.js:821-860; shaders/src/runtime/pipeline.js:2495-2512)
 
 ### Dead branch pruning
@@ -387,7 +387,7 @@ Portable effect format, https://github.com/noisefactorllc/portable.
 - GLSL: the engine adds `#version 300 es`, highp precision and the defines; write `out vec4 fragColor;`, `void main()` and `uv = gl_FragCoord.xy / resolution`. (source: shaders/src/runtime/backends/webgl2.js:1081-1101; docs/coding-agents.rst:67-92)
 - The engine's uniforms are time, deltaTime, frame, resolution, aspect, aspectRatio, aspectInv, tileOffset, fullResolution, invFullResolution and renderScale. A tile-aware shader uses `(gl_FragCoord.xy + tileOffset) / fullResolution`. (source: shaders/src/runtime/pipeline.js:2435-2512; docs/shaders/tile-rendering.rst:4, 23-25)
 - WGSL: `@fragment fn main(@builtin(position) ...) -> @location(0) vec4<f32>`; uniforms are bindings in group 0, one per uniform or one struct whose field names are the uniform names; textures are `texture_2d<f32>` named after the inputs key, with a `sampler`. (source: shaders/src/runtime/default-shaders.js:20-43; AGENTS.md:31; shaders/src/runtime/backends/webgpu.js:1528-1545, 2791-2841)
-- Check that GLSL and WGSL render the same image; the sources disagree on flipping y in WGSL starters. (source: Portable docs/SHADERS.md:166-178; noisemaker.app/llms-full.txt "Cross-backend parity")
+- Check that GLSL and WGSL render the same image; the sources disagree on flipping y in WGSL starters. (source: Portable docs/SHADERS.md:166-178; noisemaker.graphics/llms-full.txt "Cross-backend parity")
 
 ### Images
 
@@ -483,7 +483,7 @@ shaders/src/lang/diagnostics.js:5-28.)
 ## Pointers
 
 - Full command reference: https://foundry.noisedeck.app/llms-full.txt
-- DSL and effect contract: https://noisemaker.app/llms-full.txt
+- DSL and effect contract: https://noisemaker.graphics/llms-full.txt
 - Agent tool: https://noisedeck.app/agent/seance-agent.mjs (`node seance-agent.mjs help`)
 - Source of truth in the page: `/js/agent/index.js` (registration), `/js/agent/commands.js`
   (handlers), `/js/agent/schemas.js` (argument schemas), `/js/agent/descriptions.js`

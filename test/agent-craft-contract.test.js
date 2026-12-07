@@ -38,7 +38,7 @@ test('the session catalog includes playback, backend and shader commands', () =>
 test('the approved craft/video guide and generated command reference are current', async () => {
     const guide = await readFile(new URL('../public/llms.txt', import.meta.url), 'utf8')
     assert.match(guide, /## Shader craft/)
-    assert.ok(guide.includes('https://noisemaker.app/llms-full.txt#portable-effect-authoring'))
+    assert.ok(guide.includes('https://noisemaker.graphics/llms-full.txt#portable-effect-authoring'))
     assert.match(guide, /## Recreate a reference video/)
     const full = await readFile(new URL('../public/llms-full.txt', import.meta.url), 'utf8')
     assert.equal(full, await renderLlmsFull())

@@ -1,6 +1,6 @@
 # Foundry
 
-Foundry is a browser-based shader effects editor built on [Noisemaker](https://noisemaker.app/). Edit GLSL and WGSL shaders, define effect parameters, and compose effects with the Noisemaker DSL. Changes compile into a live canvas preview.
+Foundry is a browser-based shader effects editor built on [Noisemaker](https://noisemaker.graphics/). Edit GLSL and WGSL shaders, define effect parameters, and compose effects with the Noisemaker DSL. Changes compile into a live canvas preview.
 
 [Use Foundry](https://foundry.noisedeck.app/) · [Noise Factor](https://noisefactor.io/) · [More projects](https://github.com/noisefactorllc)
 
