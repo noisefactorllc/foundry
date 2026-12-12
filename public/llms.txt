@@ -35,22 +35,23 @@ person already has open: their program, their custom effect, their canvas.
    send the link or the six-character code.)
 2. Get the agent tool. It needs Node 22.4 or later and nothing else:
    `curl -fsSLO https://noisedeck.app/agent/seance-agent.mjs`
-3. Join: `node seance-agent.mjs join <link-or-code>`. It prints the session
-   name (`foundry`), the open app tabs and the session documents. A background
+3. Join: `node seance-agent.mjs join "LINK_OR_CODE"`. It prints the session
+   name (`result.name`, usually `foundry`), the open app tabs and the session documents. A background
    process keeps the session joined between commands.
 
 | Command | What it does |
 |---|---|
-| `node seance-agent.mjs commands` | Lists Foundry's commands and their arguments. |
+| `node seance-agent.mjs status` | Lists `result.sessions[]` with names, tabs and document revisions. |
+| `node seance-agent.mjs commands [NAME] [--json]` | Lists Foundry's commands and their arguments. |
 | `node seance-agent.mjs program [--json]` | Prints the session's program text (`--json` adds its `rev`). |
-| `node seance-agent.mjs validate <file>` | Checks a program (`-` reads standard input). |
-| `node seance-agent.mjs set <file>` | Runs a program in the person's tab (setProgram). |
+| `node seance-agent.mjs validate <file>` | Checks a program (`-` reads standard input). Read `result.envelope.result.diagnostics`. Only `set` if `result.envelope.result.valid` is true, even on exit 0. |
+| `node seance-agent.mjs set <file>` | Runs a program in the person's tab (setProgram). Add `--state` to retain the state snapshot. |
 | `node seance-agent.mjs look [--size N] [--format png\|jpg] [--out FILE]` | Saves an image of the person's canvas. Its path is `result.envelope.result.image.path`; open the file with your image tool. `--size` is 768 unless given, at most 1024. |
 | `node seance-agent.mjs call <command> [JSON]` | Runs any command, for example `call writeFile '{"path":"glsl/glow.glsl","content":"..."}'`. |
-| `node seance-agent.mjs wait [--since REV] [--timeout S]` | Waits for the person to change the program, then prints it. `--doc effect` waits for a change to the custom effect instead. |
+| `node seance-agent.mjs wait [--since REV] [--timeout S]` | Waits for the person to change the program, then returns `result.dsl`. A timeout returns `result.changed: false`. `--doc effect` waits for a change to the custom effect instead. |
 | `node seance-agent.mjs image-put <file>` | Adds a PNG, JPEG, GIF or WebP file to the session. `result.ref` is its `image:<id>`. |
 | `node seance-agent.mjs transfer <from> <to>` | Copies the program and its images from one joined session to another, and its custom effect where the target takes one. |
-| `node seance-agent.mjs leave` / `stop` | Leaves the session / stops the background process. |
+| `node seance-agent.mjs leave [NAME]` / `stop` | `leave` leaves one session. `stop` leaves every session and ends the background process. |
 
 Every command prints JSON, except `program` and `commands`, which print text
 (`--json` gives JSON). The exit code is 0 for success, 1 when Foundry refused
@@ -60,17 +61,23 @@ help` lists every option.
 
 Agent tool errors (exit code 2, `error.code`):
 
-- `NO_SESSION`: no session is joined, or more than one and none was named.
+- `NO_SESSION`: run `status`. Join if needed. With several sessions, use the
+  exact name after the command, e.g. `call NAME getState`. For one specific
+  owner tab, use `commands NAME --tab TAB --json` with its `tabs[].tab` from
+  `status`, then pass the same `--tab TAB` to `call` and `look`, or to `validate` and `set`.
 - `UNKNOWN_SESSION`, `SESSION_LOCKED`, `REFUSED`: the session code is wrong or
   expired, the session is locked, or the session refused the join.
 - `NO_APP_TAB`: the tab that took the session online did not answer. Ask the
   person to keep it open, or to go online again and send the new code.
-- `TIMEOUT`: the tab did not answer in time. Check `status`, then try again.
+- `TIMEOUT`: the tab did not answer in time. Check `status` and read the
+  affected state with `call getState` before retrying. An edit may have landed.
 - `READONLY`: the session lets this agent only read the program text:
   `program`, `wait` and `status` work, and every app command, `commands` and
   `look` included, is refused. Ask the person to allow guests to edit.
 - `SESSION_CLOSED`, `SESSION_REFUSED`: the connection closed, or the session
   server refused a request (the message says why).
+- `VERSION_MISMATCH`: the sessions use different program language versions.
+  Work in each session separately instead of transferring the program.
 - `ISLAND`: a `transfer` to or from a Layers session. Layers shares nothing
   with the other apps.
 - `IMAGE_FAILED`, `NO_DOCUMENT`, `USAGE`, `INVALID_JSON`: an image transfer
@@ -81,7 +88,8 @@ Agent tool errors (exit code 2, `error.code`):
 - `INVALID_IMAGE`, `BAD_RESPONSE`: an image id is malformed, or the app sent
   an answer that the tool could not read.
 - `DAEMON_FAILED`, `INTERNAL_ERROR`: the tool's background process did not
-  start, or the tool failed. If it happens again, run `stop` and join again.
+  start, or the tool failed. Check `status` before restarting the tool.
+  `stop` disconnects every joined session.
 - A file that the tool cannot read gives the system's code, such as `ENOENT`.
 
 How it works, so you can explain it to the person:
@@ -123,11 +131,12 @@ program and refuses one that it cannot compile.
 
 A program that calls the custom effect (`search user ...`) runs only where that
 effect is. `transfer` carries the effect too when the target's setProgram takes
-one, as another Foundry and Shade do (its result says `effect: "copied"`).
+one, as another Foundry session does. Check `result.envelope.ok` as well
+as `result.effect` (`"copied"` describes the effect sent with the program).
 Noisedeck, Polymorphic and Visualize take no custom effect through a session
 (`effect: "not taken by the target"`).
-The person can open the program with its effect and images in one of them
-with effect > edit in Noisedeck..., Noodles..., Polymorphic... or Shade....
+For a browser handoff with the effect and images, use effect > edit in
+Noisedeck..., Noodles... or Polymorphic.... The old Shade link redirects to Foundry.
 
 ## Control Foundry in a browser you drive
 
