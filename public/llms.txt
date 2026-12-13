@@ -201,27 +201,57 @@ workspace files and registers it as `user.<func>`.
   WebGL2, including through a session. It preserves the playback state and paused frame. Write and check both: the other Noise Factor apps and the desktop
   apps pick a backend by browser.
 
+### Paired study example
+
+This diagnostic isolates the spreading front from [A Pond After Rain](https://github.com/gokayfem/glsl-studies/blob/1dd7db63d48a661fd8d94471dfb5574ec6803c52/coupled/lib/11_a_pond_after_rain.glsl).
+The impact occurs at phase 0.2. Both shaders measure age in study seconds,
+fade the ring before the next impact and soften its edge over one pixel.
+The off-center source exposes an inverted image. At phase 0.4, a speed of
+0.5 puts the ring 0.3 units from the source. Change speed and check the
+radius at that same phase. The output is a diagnostic mask.
+
 ```js
 const A = window.FoundryAgent
 const effect = {
-    name: 'stripes', func: 'stripes', description: 'Moving stripes',
-    globals: { count: { type: 'int', default: 8, min: 1, max: 64, uniform: 'count' } },
-    passes: [{ name: 'render', program: 'stripes', inputs: {}, outputs: { fragColor: 'outputTex' } }],
-    shaders: { stripes: { glsl: `#version 300 es
+    name: 'Pond pulse', func: 'pondPulse', starter: true,
+    description: 'Wavefront from a timed impact',
+    globals: { speed: { type: 'float', default: 0.5, min: 0.1, max: 1, uniform: 'speed' } },
+    uniformLayout: {
+        resolution: { slot: 0, components: 'xy' },
+        time: { slot: 0, components: 'z' },
+        speed: { slot: 1, components: 'x' }
+    },
+    passes: [{ name: 'render', program: 'pulse', inputs: {}, outputs: { fragColor: 'outputTex' } }],
+    shaders: { pulse: {
+        glsl: `#version 300 es
 precision highp float;
 uniform vec2 resolution;
 uniform float time;
-uniform int count;
+uniform float speed;
 out vec4 fragColor;
-const float TAU = 6.28318530718;
 void main() {
-    vec2 uv = gl_FragCoord.xy / resolution;
-    float v = 0.5 + 0.5 * sin(TAU * (uv.x * float(count) + time));
-    fragColor = vec4(vec3(v), 1.0);
+    vec2 p = (2.0 * gl_FragCoord.xy - resolution) / resolution.y;
+    float age = 3.0 * fract(time - 0.2);
+    float d = abs(length(p - vec2(-0.32, 0.18)) - speed * age);
+    float fade = smoothstep(0.0, 0.1, age) * (1.0 - smoothstep(1.0, 2.8, age));
+    float ring = 1.0 - smoothstep(0.025, 0.025 + 2.0 / resolution.y, d);
+    fragColor = vec4(vec3(ring * fade), 1.0);
+}`,
+        wgsl: `struct Uniforms { data: array<vec4f, 2>, }
+@group(0) @binding(0) var<uniform> uniforms: Uniforms;
+@fragment fn main(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+    let res = uniforms.data[0].xy;
+    let p = (2.0 * pos.xy - res) / res.y;
+    let age = 3.0 * fract(uniforms.data[0].z - 0.2);
+    let d = abs(length(p - vec2f(-0.32, 0.18)) - uniforms.data[1].x * age);
+    let fade = smoothstep(0.0, 0.1, age) * (1.0 - smoothstep(1.0, 2.8, age));
+    let ring = 1.0 - smoothstep(0.025, 0.025 + 2.0 / res.y, d);
+    return vec4f(vec3f(ring * fade), 1.0);
+}`
+    } }
 }
-` } },
-}
-return (await A.setProgram({ dsl: 'search user\nstripes(count: 12).write(o0)\nrender(o0)\n', effect })).ok
+const dsl = 'search user\npondPulse(speed: 0.5).write(o0)\nrender(o0)\n'
+return (await A.setProgram({ dsl, effect })).ok
 ```
 
 ## Shader craft
@@ -261,24 +291,81 @@ program explicitly with `setProgram` before using those commands; a refused
 command does not overwrite the private draft. Plain source checks and
 non-writing bundles remain available.
 
-Build the effect around its visual requirements: identify the subject,
-choose the representation and library primitives, make the silhouette and
-motion legible, then add material detail and lighting. Use PCG-based library
-hashes for procedural randomness. Keep distance-field exactness and bounds
-in mind when choosing a marching step. Compose noise by scale and purpose,
-and keep the lighting/tonemap/output color pipeline explicit. Write a GLSL
-and WGSL implementation for every pass. Check findings, bundle the helpers,
-compile, and compare fresh images on both backends at the same normalized
-times. These are strong suggestions, rather than extra enforcement by
-Foundry. (Source: shade-mcp `SHADER_CRAFT_WORKFLOW`, adapted from shader-skills
-at `e09bc993bf04201f26c03c87c89210e9b472f526`.)
-
 Parameterize the primitives that make up the composition: expose relevant
 shape, position, scale, stretch, deformation, material and motion controls.
 Keep reference-matching defaults, with wide finite ranges that permit
 nonphysical combinations. Global brightness or speed controls do not replace
 primitive-level controls. Bind the same typed arguments in every shader
 implementation and inspect each control's intended effect independently.
+
+### Adapt a study
+
+The study and video workflows adapt shade-mcp’s `SHADER_CRAFT_WORKFLOW`
+and `SHADER_CRAFT_VIDEO_TO_EFFECT`, based on [Shader Skills at c6b9cbd](https://github.com/gokayfem/shader-skills/tree/c6b9cbd0deab5a3ccc1bdc62285e6c07d9669e60).
+
+For a new subject, find the closest preview in [GLSL Studies](https://github.com/gokayfem/glsl-studies/tree/1dd7db63d48a661fd8d94471dfb5574ec6803c52).
+Read the linked source, its dependencies, controls and actual debug branches.
+Use [Shader Skills](https://github.com/gokayfem/shader-skills/tree/c6b9cbd0deab5a3ccc1bdc62285e6c07d9669e60/skills/shader-art-coding)
+for the technique, comparison views and original pass graph. Record the path,
+revision and the view that will test the adaptation. Read the applicable
+license and credits, including `credit.md` and `THIRD_PARTY_NOTICES.md` in
+GLSL Studies and `CREDITS.md` in Shader Skills.
+Keep required notices with any reused code. Use the repositories at authoring
+time only. The effect must run from its own sources and declared inputs.
+
+For every pass supply both GLSL and WGSL under the same program key in
+`shaders`. Match the pass inputs and outputs, uniform layout, sampler behavior
+and alpha convention. Noisemaker's `time` is normalized loop phase from 0 to 1.
+Match value and velocity across the seam. Keep `frame` out of periodic motion.
+
+- For an original study, start with the complete fragment in `animated/` for
+  sculpt, materials, volumes and interfaces, or `lib/` for other collections.
+  In a local studies checkout, `python3 tools/studies.py source volumes/23`
+  resolves an example. Map `uResolution` to framebuffer `resolution`.
+  For the standard three-second loop, use `3.0 * fract(time)` in both
+  programs and set `uLoop` to 1 where declared. Phase 0.4 gives the
+  preview's 1.2 seconds. Use `setLoopDuration({ seconds: 3 })` for original speed.
+- Treat `showcases/` separately. Start at 16:9 with seconds and a zero-based
+  frame counter. Read the actual channel bindings. A single-pass comparison
+  can omit history. For a simulation, trace the original writers and readers,
+  iteration order, formats, filters, initial state and reset. Use internal
+  RGBA textures, keep old and new state separate and replay identical steps.
+  Use `type: "compute"` for state updates in hosts that support those passes.
+  Map exact texel reads to `texelFetch` and `textureLoad`, with matching bounds.
+- In shade-mcp, call `searchShaderKnowledge` with category `shader-craft`
+  and a focused query such as `pond after rain`, `stochastic material sampling`,
+  `forest LOD temporal shimmer` or `frame budgets`. For offline work, use a
+  paired example from the installed module. Check both signatures with
+  `searchShaderLibrary`. The installed release can predate a guide or helper.
+  Port missing math in both languages. Preserve argument types and defaults.
+- Start with silhouettes and contact. For foliage, keep roots fixed and
+  share the bend across detail levels. For patterned surfaces, keep trim
+  in its own coordinates. Transform continuous UV gradients with the grain
+  and pass them to `textureGrad` or `textureSampleGrad`. For clouds, filter
+  octaves by the larger of pixel footprint and march step in noise space.
+  Keep lighting and intermediate color linear. Apply exposure, tone mapping,
+  sRGB encoding and dithering at the output.
+- Use PCG cell hashes, increasing `smoothstep` edges and bounded loops.
+  Evaluate derivatives before divergent branches. Guard denominators
+  before WGSL `select` because both arguments are evaluated. For a positive
+  period `P`, GLSL `mod(x, P)` maps to `x - P * floor(x / P)` in WGSL,
+  including for negative offsets.
+
+### Check the result
+
+Bundle and check each language independently. Compile every pass and quality
+variant. With `setBackend({ backend: "webgl2" })` and then `"webgpu"`, verify
+the active backend in `state.backend`. Compare displayed frames at identical
+size, seed, camera, inputs and phase. Use an asymmetric view to catch flips.
+Isolate the largest mismatch with a mask, depth, normals or cost view.
+Repeat the original view and one untuned angle or time. Check motion across
+contacts, reversals and the loop seam. Remove diagnostic controls before delivery.
+
+For performance work, measure the full effect on a typical and an expensive
+view. Hold quality and render size fixed. Separate startup from warm runs
+and GPU time from host submission and readback. Keep captures out of the timing
+loop. Report device, backend, timing method, sample size and warm median
+and p95 milliseconds. Recheck the moving detail after each change.
 
 ## Recreate a reference video
 
@@ -305,24 +392,19 @@ most 16 images in ten minutes (`IMAGE_LIMIT` with `details.retryAfter`), and a
 session holds at most 32. Plan strips within that budget, or sample in a
 browser you drive.
 
-Develop in milestones: composition and timeline, geometry and motion,
-materials and lighting, then detail. Critique rendered frames against the
-reference at each milestone. Run at least three critique/correction passes,
-fixing the five largest differences each pass before proceeding. Measure
-palette regions, subject sizes and beat times; timeline beats must match within
-0.25 seconds. At 1280 by 720, objects covering more than ten percent of the
-frame need silhouette, secondary forms and surface detail. Inspect close-ups of major
-objects and frame sequences around transitions, contacts and the loop seam;
-stills alone do not verify motion. Use ten-frame strips at 1/60-second spacing
-around transitions and the loop seam, and one complete gait cycle to verify
-that planted contacts do not slide. Preserve continuity of pose, speed, camera
-and gait phase. Use analytic secondary motion where a fresh arbitrary-time
-frame must be reproducible. Feedback or simulation textures depend on earlier
-frames: `renderAt` does not reset or reconstruct that history, so verify those
-with sequences. Report performance without simplifying the approved visual
-target or motion without approval. (Source: shade-mcp
-`SHADER_CRAFT_VIDEO_TO_EFFECT`, adapted from the same pinned shader-skills
-video workflow.)
+Compare silhouettes and timing first, then material detail and lighting.
+Use presentation timestamps relative to the start of the clip, especially
+for variable frame rates. Separate observed motion from inferred geometry.
+For each important occlusion or change of direction, identify the frame
+that would reveal an error and a nearby frame held back from tuning.
+Compare the full composition and aligned crops with the same exposure.
+Preserve deliberate cuts, holds, skids and fixed cameras. For a loop, play
+through the seam twice and check position, velocity, lighting and procedural
+phase. A single frame cannot restore feedback history. Replay from the same
+initial state and warm-up on each backend. Measure typical and costly beats
+against the requested frame budget. Report the worst remaining difference
+with its timestamp and get approval before changing the visual target.
+Keep the breakdown and evidence in the conversation.
 
 ## Noisemaker conventions
 
