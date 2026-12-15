@@ -351,6 +351,31 @@ Match value and velocity across the seam. Keep `frame` out of periodic motion.
   period `P`, GLSL `mod(x, P)` maps to `x - P * floor(x / P)` in WGSL,
   including for negative offsets.
 
+### First pass
+
+Describe what should catch the eye, how it moves and which input changes it.
+Build a runnable effect with a readable silhouette, clear foreground and
+background, and useful defaults. For a family, keep shared controls, units
+and surface meanings consistent. Give each member a distinct way of shaping
+space, motion or its source image. Keep baseline frames at several phases.
+Use `renderAt` for stateless effects. For simulations, replay from a known
+reset. Include a quiet moment and a demanding composition.
+
+### Visual refinement
+
+Inspect every effect individually. Read the whole strip for framing, focus
+and empty space, then inspect crossings and edges at delivery size. Look for
+hidden subjects, depth errors, alpha fringes and lost highlight detail. For
+filters, try an asymmetric image with transparent edges. For audio, isolate
+each band at a fixed phase, then judge motion against a real passage.
+For stateful effects, replay identical history from a known reset.
+
+Name the weakest frame and the visible reason. If a rear object shines
+through the foreground, check coverage and depth before adjusting glow.
+Try a specific improvement in both shader languages. Compare before and
+after with the original inputs and times. Watch playback, try an untuned
+view and repeat while problems remain. Report the evidence and any limits.
+
 ### Check the result
 
 Bundle and check each language independently. Compile every pass and quality
