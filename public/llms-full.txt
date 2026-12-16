@@ -57,7 +57,7 @@ Every command prints JSON, except `program` and `commands`, which print text
 (`--json` gives JSON). The exit code is 0 for success, 1 when Foundry refused
 the command (read `result.envelope.error.code`), and 2 when the tool could not
 run it (read `error.code`; the codes are listed below). `node seance-agent.mjs
-help` lists every option.
+help` lists every command.
 
 Agent tool errors (exit code 2, `error.code`):
 
