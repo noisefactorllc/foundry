@@ -446,6 +446,7 @@ Portable effect format, https://github.com/noisefactorllc/portable.
 - Every chain ends with `.write(oN)`; a generator chain without one is S006. `render(oN)` chooses what is shown and is not a write. (source: docs/shaders/language.rst:89; shaders/src/lang/validator.js:744-750)
 - A generator (starter) comes first in its chain, and only there; anything else is S005. (source: shaders/src/lang/validator.js:1005-1017; docs/shaders/language.rst:286-292)
 - Positional and keyword arguments may be mixed in either order: keywords claim their named fields, and positionals fill the remaining fields in source order. (source: noisemaker.graphics/llms-full.txt "DSL program > Act")
+- A call whose keywords and positionals met through a `let` binds each positional to the parameter at its own source index instead; a positional whose slot a keyword holds binds to nothing, without a diagnostic. (source: noisemaker.graphics/llms-full.txt "DSL program > Act")
 - Arithmetic folds to a constant while parsing: an argument such as `time * 0.5` is P001. (source: docs/shaders/language.rst:158)
 - `if`, `elif`, `else`, `break`, `continue` and `return` parse, but the runtime does not run them: compiling fails with ERR_EXPANSION_FAILED. (source: shaders/src/runtime/expander.js:145-152)
 - A deprecated effect still runs and warns S008; use the effect it names instead. (source: shaders/src/renderer/canvas.js:1648-1650; shaders/src/lang/effectAliases.js:1-36)
