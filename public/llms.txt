@@ -183,6 +183,8 @@ return (await A.setProgram({ dsl })).ok
 
 ## Write a custom effect
 
+For procedural scenery, use the [Noisemaker scenery skill](https://raw.githubusercontent.com/noisefactorllc/noisemaker/main/.agents/skills/noisemaker-scenery/SKILL.md). It covers parallax, sky, atmosphere, particles and filmic lighting in one Portable starter. Inspect matched `renderAt` frames on both backends, then check playback and the exported effect in its destination.
+
 A custom effect is a Portable effect: the fields of definition.json plus
 `shaders: { <program>: { glsl, wgsl } }` and `help`. Foundry keeps it as
 workspace files and registers it as `user.<func>`.
