@@ -3,12 +3,12 @@
 <!-- ai-contract-checkpoint:start -->
 ## AI contract checkpoint
 
-Last good source revision: `4376290a4220e9047a4fb081f3b9473c6b629866`.
+Last good source revision: `6ef02f41b442dc40bca256e2a914f32316769049`.
 
 The tracked AI contracts were independently audited against that source revision.
 
-- `public/llms-full.txt`: `1ad8474bad8bca5c315078c35e71111c539f599e`
-- `public/llms.txt`: `59c295ba49e2c2401ef7fd2cc55b794982a3d490`
+- `public/llms-full.txt`: `10d1cf6182cf30405616291b3289488ba154b7a0`
+- `public/llms.txt`: `35c404441fd73a1653663b5b1d23ff4f301f31a3`
 
 ```json
 {
@@ -16,18 +16,18 @@ The tracked AI contracts were independently audited against that source revision
   "repository": "noisefactorllc/foundry",
   "branch": "main",
   "last_good": {
-    "revision": "4376290a4220e9047a4fb081f3b9473c6b629866",
+    "revision": "6ef02f41b442dc40bca256e2a914f32316769049",
     "contracts": [
       {
         "path": "public/llms-full.txt",
-        "sha": "1ad8474bad8bca5c315078c35e71111c539f599e"
+        "sha": "10d1cf6182cf30405616291b3289488ba154b7a0"
       },
       {
         "path": "public/llms.txt",
-        "sha": "59c295ba49e2c2401ef7fd2cc55b794982a3d490"
+        "sha": "35c404441fd73a1653663b5b1d23ff4f301f31a3"
       }
     ],
-    "verified_at": "2026-12-02T11:54:16.323Z"
+    "verified_at": "2026-12-19T00:09:58.382Z"
   }
 }
 ```
