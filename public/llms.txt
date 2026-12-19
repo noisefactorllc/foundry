@@ -363,6 +363,18 @@ space, motion or its source image. Keep baseline frames at several phases.
 Use `renderAt` for stateless effects. For simulations, replay from a known
 reset. Include a quiet moment and a demanding composition.
 
+Lock the camera first. Describe an action that changes the subject, how it
+reaches a neighbouring feature and what stays anchored. Evaluate a periodic
+function at `time - delay` with delay in cycles. Let a pressure front open a
+fold according to its depth or a gust travel the length of a stem. Tie the
+lighting and shadow to the changed form. A circle in the extra dimensions of
+4D noise evolves a fixed spatial field. Adding that circle to every UV
+slides the whole texture around the frame.
+
+See [spatial delay](https://bleuje.com/tutorial2/),
+[noise propagation](https://bleuje.com/tutorial3/) and
+[modular flow in a changing lattice](https://archive.bridgesmathart.org/2026/bridges2026-533.pdf).
+
 ### Visual refinement
 
 Inspect every effect individually. Read the whole strip for framing, focus
@@ -371,6 +383,11 @@ hidden subjects, depth errors, alpha fringes and lost highlight detail. For
 filters, try an asymmetric image with transparent edges. For audio, isolate
 each band at a fixed phase, then judge motion against a real passage.
 For stateful effects, replay identical history from a known reset.
+
+Compare related effects side by side with fixed cameras. If the same drift,
+rocking or orbit explains most of them, change the underlying action. Compare
+the last steps before the seam with the first steps after it. A reset can
+match the opening pose while hiding a jump in velocity.
 
 Name the weakest frame and the visible reason. If a rear object shines
 through the foreground, check coverage and depth before adjusting glow.
@@ -464,7 +481,7 @@ Portable effect format, https://github.com/noisefactorllc/portable.
 
 - The `time` uniform is a loop phase from 0 to 1, not seconds: the renderer passes (elapsed seconds mod loop length) divided by the loop length, which is 10 seconds unless changed. (source: shaders/src/renderer/canvas.js:271, 761-764, 925-929; docs/shaders/pipeline.rst:74-77)
 - `deltaTime` is in the same units; when time wraps it is 1/600. `frame` counts every rendered frame and never wraps, so it does not loop. (source: shaders/src/runtime/pipeline.js:2304-2310, 2428, 2441)
-- For a seamless loop, every time-driven term must be equal at time 0 and time 1: drive motion with whole numbers of cycles per loop, such as `sin(TAU * k * time)` with integer k, and sample noise on a circle in time. Neither Noisemaker nor Portable states this as a rule; Portable's shader guide and the engine's own synth/noise effect follow it. (source: Portable docs/SHADERS.md:95-105; shaders/effects/synth/noise/glsl/noise.glsl:76-78, 517-522)
+- For a seamless loop, match pose and velocity across the seam. Use whole cycles of raw time, such as `sin(TAU * (k * time - delay))` with integer k. Evolve noise in place with a periodic blend or by rotating each gradient in its own cell. (source: shaders/effects/synth/noise/glsl/noise.glsl:76-78,516-522; shaders/effects/synth/perlin/glsl/perlin.glsl:118-120,307)
 - `osc()` repeats seamlessly when its `speed` is a whole-number literal and the other fields are literal or boundary-matched. A fractional or automated speed gives no such guarantee. The phase is time times speed plus offset, with offset in cycles. (source: docs/shaders/language.rst:519-522, 560-561; shaders/src/runtime/pipeline.js:335-341)
 - An automated `speed` is frequency modulation integrated from 0 to time, so seeking never depends on earlier frames, but it does not loop by itself. (source: noisemaker.graphics/llms-full.txt "Parameters and globals > Act")
 - Live MIDI and audio follow their inputs and wall-clock time, not the loop. (source: docs/shaders/midi-audio.rst:618-621)
